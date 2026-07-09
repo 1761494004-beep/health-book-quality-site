@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>大健康书目质检台</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">健</div>
+          <div>
+            <h1>大健康书目质检台</h1>
+            <p>商家链接、正版线索与营销风险评分</p>
+          </div>
+        </div>
+
+        <nav class="nav-list" aria-label="主导航">
+          <a class="active" href="#overview">书单监测</a>
+          <a href="#score-model">评分模型</a>
+          <a href="#add-record">新增记录</a>
+        </nav>
+
+        <section class="model-card" id="score-model">
+          <div class="section-kicker">评分模型</div>
+          <h2>质量分 = 指标分 - 风险扣分</h2>
+          <ul class="weight-list">
+            <li><span>正版可信度</span><strong>25%</strong></li>
+            <li><span>印刷与装帧</span><strong>20%</strong></li>
+            <li><span>内容循证性</span><strong>20%</strong></li>
+            <li><span>营销倾向</span><strong>15%</strong></li>
+            <li><span>商家资质</span><strong>10%</strong></li>
+            <li><span>实拍反馈</span><strong>10%</strong></li>
+          </ul>
+          <div class="rule-strip">
+            <span>低价异常</span>
+            <span>无 ISBN</span>
+            <span>夸大疗效</span>
+            <span>引流卖课</span>
+          </div>
+        </section>
+      </aside>
+
+      <main class="main">
+        <section class="hero-panel" id="overview">
+          <div>
+            <div class="section-kicker">健康书单商家库</div>
+            <h2>识别低质盗版与营销型大健康图书</h2>
+            <p>把拼多多、淘宝书单链接沉淀成可复核记录，并按正版线索、印刷反馈、内容证据和营销风险给出购买建议。</p>
+          </div>
+          <img src="assets/quality-desk.png" alt="健康书籍质检工作台插画" />
+        </section>
+
+        <section class="toolbar" aria-label="记录操作">
+          <div class="toolbar-actions">
+            <button class="icon-button" id="exportBtn" title="导出记录" aria-label="导出记录">
+              <span aria-hidden="true">↓</span>
+            </button>
+            <button class="icon-button" id="importBtn" title="导入记录" aria-label="导入记录">
+              <span aria-hidden="true">↑</span>
+            </button>
+            <input id="importFile" type="file" accept="application/json,.json" hidden />
+            <button class="secondary-button" id="resetBtn">恢复示例</button>
+          </div>
+        </section>
+
+        <section class="metrics" aria-label="统计概览">
+          <article>
+            <span>总记录</span>
+            <strong id="totalCount">0</strong>
+          </article>
+          <article>
+            <span>建议购买</span>
+            <strong id="safeCount">0</strong>
+          </article>
+          <article>
+            <span>需复核</span>
+            <strong id="reviewCount">0</strong>
+          </article>
+          <article>
+            <span>高风险</span>
+            <strong id="riskCount">0</strong>
+          </article>
+        </section>
+
+        <section class="filters" aria-label="筛选书目">
+          <label>
+            <span>关键词</span>
+            <input id="searchInput" type="search" placeholder="搜索书名、商家、ISBN、风险标签" />
+          </label>
+          <label>
+            <span>类别</span>
+            <select id="categoryFilter">
+              <option value="all">全部类别</option>
+              <option value="营养膳食">营养膳食</option>
+              <option value="运动健身">运动健身</option>
+              <option value="睡眠管理">睡眠管理</option>
+              <option value="慢病管理">慢病管理</option>
+              <option value="公共卫生">公共卫生</option>
+              <option value="急救安全">急救安全</option>
+              <option value="家庭医学">家庭医学</option>
+              <option value="女性健康">女性健康</option>
+              <option value="母婴健康">母婴健康</option>
+              <option value="老年健康">老年健康</option>
+              <option value="心理健康">心理健康</option>
+              <option value="肿瘤康复">肿瘤康复</option>
+              <option value="中医养生">中医养生</option>
+              <option value="营销风险样本">营销风险样本</option>
+            </select>
+          </label>
+          <label>
+            <span>平台</span>
+            <select id="platformFilter">
+              <option value="all">全部平台</option>
+              <option value="拼多多">拼多多</option>
+              <option value="淘宝">淘宝</option>
+            </select>
+          </label>
+          <label>
+            <span>结论</span>
+            <select id="riskFilter">
+              <option value="all">全部结论</option>
+              <option value="safe">建议购买</option>
+              <option value="review">需复核</option>
+              <option value="danger">高风险</option>
+            </select>
+          </label>
+          <label>
+            <span>排序</span>
+            <select id="sortSelect">
+              <option value="score-desc">质量分从高到低</option>
+              <option value="score-asc">质量分从低到高</option>
+              <option value="price-asc">价格从低到高</option>
+              <option value="updated-desc">最近更新</option>
+            </select>
+          </label>
+        </section>
+
+        <section class="content-grid">
+          <div class="records-panel">
+            <div class="panel-heading">
+              <h3>书目与商家评分</h3>
+              <span id="visibleCount">0 条</span>
+            </div>
+            <div class="record-list" id="recordList"></div>
+          </div>
+
+          <aside class="detail-panel" aria-live="polite">
+            <div class="cover-visual" id="coverVisual">
+              <span>HEALTH</span>
+              <strong>BOOK</strong>
+            </div>
+            <div id="detailContent"></div>
+          </aside>
+        </section>
+
+        <section class="form-section" id="add-record">
+          <div class="panel-heading">
+            <div>
+              <div class="section-kicker">新增记录</div>
+              <h3>录入平台商家与购买链接</h3>
+            </div>
+          </div>
+
+          <form id="recordForm" class="record-form">
+            <label>
+              <span>书名</span>
+              <input name="title" required placeholder="例如：控糖饮食与代谢健康" />
+            </label>
+            <label>
+              <span>商家</span>
+              <input name="seller" required placeholder="店铺或书单商家名称" />
+            </label>
+            <label>
+              <span>平台</span>
+              <select name="platform" required>
+                <option value="拼多多">拼多多</option>
+                <option value="淘宝">淘宝</option>
+              </select>
+            </label>
+            <label>
+              <span>类别</span>
+              <select name="category" required>
+                <option value="营养膳食">营养膳食</option>
+                <option value="运动健身">运动健身</option>
+                <option value="睡眠管理">睡眠管理</option>
+                <option value="慢病管理">慢病管理</option>
+                <option value="公共卫生">公共卫生</option>
+                <option value="急救安全">急救安全</option>
+                <option value="家庭医学">家庭医学</option>
+                <option value="女性健康">女性健康</option>
+                <option value="母婴健康">母婴健康</option>
+                <option value="老年健康">老年健康</option>
+                <option value="心理健康">心理健康</option>
+                <option value="肿瘤康复">肿瘤康复</option>
+                <option value="中医养生">中医养生</option>
+                <option value="营销风险样本">营销风险样本</option>
+              </select>
+            </label>
+            <label>
+              <span>价格</span>
+              <input name="price" type="number" min="0" step="0.1" required placeholder="19.9" />
+            </label>
+            <label>
+              <span>ISBN</span>
+              <input name="isbn" placeholder="978..." />
+            </label>
+            <label>
+              <span>出版社 / 版次</span>
+              <input name="publisher" placeholder="出版社、版次或出版年份" />
+            </label>
+            <label class="span-2">
+              <span>购买链接</span>
+              <input name="link" type="url" required placeholder="https://..." />
+            </label>
+
+            <fieldset class="score-fieldset span-2">
+              <legend>质量指标</legend>
+              <label>
+                <span>正版可信度</span>
+                <input name="authenticity" type="range" min="0" max="100" value="70" />
+              </label>
+              <label>
+                <span>印刷与装帧</span>
+                <input name="printing" type="range" min="0" max="100" value="70" />
+              </label>
+              <label>
+                <span>内容循证性</span>
+                <input name="evidence" type="range" min="0" max="100" value="70" />
+              </label>
+              <label>
+                <span>营销倾向</span>
+                <input name="marketing" type="range" min="0" max="100" value="30" />
+              </label>
+              <label>
+                <span>商家资质</span>
+                <input name="sellerCredit" type="range" min="0" max="100" value="70" />
+              </label>
+              <label>
+                <span>实拍反馈</span>
+                <input name="photoFeedback" type="range" min="0" max="100" value="70" />
+              </label>
+            </fieldset>
+
+            <fieldset class="flag-fieldset span-2">
+              <legend>风险触发项</legend>
+              <label><input type="checkbox" name="redFlags" value="低价异常" /> 低价异常</label>
+              <label><input type="checkbox" name="redFlags" value="疑似盗版" /> 疑似盗版</label>
+              <label><input type="checkbox" name="redFlags" value="无清晰实拍" /> 无清晰实拍</label>
+              <label><input type="checkbox" name="redFlags" value="印刷不清" /> 印刷不清</label>
+              <label><input type="checkbox" name="redFlags" value="夸大疗效" /> 夸大疗效</label>
+              <label><input type="checkbox" name="redFlags" value="引流卖课/卖产品" /> 引流卖课/卖产品</label>
+              <label><input type="checkbox" name="redFlags" value="非主流理论" /> 非主流理论</label>
+              <label><input type="checkbox" name="redFlags" value="出版社信息缺失" /> 出版社信息缺失</label>
+            </fieldset>
+
+            <label class="span-2">
+              <span>补充标签</span>
+              <input name="flags" placeholder="用逗号分隔，例如：需核对版次, 买家评价分化" />
+            </label>
+            <label class="span-2">
+              <span>备注</span>
+              <textarea name="note" rows="3" placeholder="记录实拍、评价、目录、ISBN 或内容证据"></textarea>
+            </label>
+            <button class="primary-button span-2" type="submit">加入评分库</button>
+          </form>
+        </section>
+      </main>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
