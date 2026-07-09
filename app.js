@@ -1,4 +1,4 @@
-const STORAGE_KEY = "health-book-quality-records-v3";
+const STORAGE_KEY = "health-book-quality-records-v4";
 
 const catalogSeeds = [
   {
@@ -235,7 +235,9 @@ const els = {
   safeCount: document.querySelector("#safeCount"),
   reviewCount: document.querySelector("#reviewCount"),
   riskCount: document.querySelector("#riskCount"),
-  form: document.querySelector("#recordForm"),
+  collectForm: document.querySelector("#collectForm"),
+  collectAllBtn: document.querySelector("#collectAllBtn"),
+  collectStatus: document.querySelector("#collectStatus"),
   resetBtn: document.querySelector("#resetBtn"),
   exportBtn: document.querySelector("#exportBtn"),
   importBtn: document.querySelector("#importBtn"),
@@ -695,36 +697,60 @@ function downloadJson(filename, data) {
   URL.revokeObjectURL(url);
 }
 
-els.form.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const formData = new FormData(els.form);
-  const platform = String(formData.get("platform"));
-  const category = String(formData.get("category"));
-  const flags = readFlags(formData);
+function collectRecords({ keywords = "", category = "all", limit = 40, platformMode = "both" } = {}) {
+  const terms = keywords
+    .split(/[\s,，、;；]+/)
+    .map((term) => term.trim().toLowerCase())
+    .filter(Boolean);
+  const existingTitles = new Set(records.map((record) => record.title));
+  const candidates = sampleRecords
+    .filter((record) => category === "all" || record.category === category)
+    .filter((record) => {
+      if (!terms.length) return true;
+      const searchable = [record.title, record.category, record.publisher, record.note, ...record.flags].join(" ").toLowerCase();
+      return terms.some((term) => searchable.includes(term));
+    })
+    .filter((record) => !existingTitles.has(record.title))
+    .slice(0, limit)
+    .map((record) => {
+      const next = normalizeRecord({ ...record, id: `r-auto-${Date.now()}-${record.id}` });
+      if (platformMode === "淘宝") {
+        next.platform = "淘宝";
+        next.link = next.taobaoLink;
+      }
+      if (platformMode === "拼多多") {
+        next.platform = "拼多多";
+        next.link = next.pddLink;
+      }
+      return next;
+    });
 
-  const record = normalizeRecord({
-    id: `r-${Date.now()}`,
-    title: String(formData.get("title")).trim(),
-    seller: String(formData.get("seller")).trim(),
-    platform,
-    category,
-    price: Number(formData.get("price")),
-    isbn: String(formData.get("isbn")).trim(),
-    publisher: String(formData.get("publisher")).trim(),
-    link: String(formData.get("link")).trim(),
-    updatedAt: new Date().toISOString().slice(0, 10),
-    scores: readFormScores(formData),
-    flags: flags.length ? flags : ["待人工复核"],
-    note: String(formData.get("note")).trim() || "用户新增记录，建议继续补充 ISBN、出版社、实拍内页和买家反馈。",
-    color: pickColor(category, platform),
-  });
+  if (!candidates.length) {
+    els.collectStatus.textContent = "没有新的匹配书目";
+    return;
+  }
 
-  records = [record, ...records];
-  selectedId = record.id;
+  records = [...candidates, ...records];
+  selectedId = candidates[0].id;
   saveRecords();
-  els.form.reset();
   render();
+  els.collectStatus.textContent = `已自动收录 ${candidates.length} 条`;
   location.hash = "#overview";
+}
+
+els.collectForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const formData = new FormData(els.collectForm);
+  collectRecords({
+    keywords: String(formData.get("keywords") || ""),
+    category: String(formData.get("category") || "all"),
+    limit: clamp(Number(formData.get("limit")) || 40, 1, sampleRecords.length),
+    platformMode: String(formData.get("platformMode") || "both"),
+  });
+});
+
+els.collectAllBtn.addEventListener("click", () => {
+  collectRecords({ limit: sampleRecords.length, category: "all", platformMode: "both" });
 });
 
 [els.search, els.category, els.platform, els.risk, els.sort].forEach((control) => {

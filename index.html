@@ -20,7 +20,7 @@
         <nav class="nav-list" aria-label="主导航">
           <a class="active" href="#overview">书单监测</a>
           <a href="#score-model">评分模型</a>
-          <a href="#add-record">新增记录</a>
+          <a href="#auto-collect">自动收录</a>
         </nav>
 
         <section class="model-card" id="score-model">
@@ -62,7 +62,7 @@
               <span aria-hidden="true">↑</span>
             </button>
             <input id="importFile" type="file" accept="application/json,.json" hidden />
-            <button class="secondary-button" id="resetBtn">恢复示例</button>
+            <button class="secondary-button" id="resetBtn">恢复全量书库</button>
           </div>
         </section>
 
@@ -156,33 +156,24 @@
           </aside>
         </section>
 
-        <section class="form-section" id="add-record">
+        <section class="form-section auto-collect-section" id="auto-collect">
           <div class="panel-heading">
             <div>
-              <div class="section-kicker">新增记录</div>
-              <h3>录入平台商家与购买链接</h3>
+              <div class="section-kicker">自动收录</div>
+              <h3>按大健康主题自动补齐书目</h3>
             </div>
+            <span id="collectStatus">待收录</span>
           </div>
 
-          <form id="recordForm" class="record-form">
+          <form id="collectForm" class="record-form auto-collect-form">
             <label>
-              <span>书名</span>
-              <input name="title" required placeholder="例如：控糖饮食与代谢健康" />
+              <span>收录主题</span>
+              <input name="keywords" placeholder="例如：控糖、睡眠、运动康复；留空则全库补齐" />
             </label>
             <label>
-              <span>商家</span>
-              <input name="seller" required placeholder="店铺或书单商家名称" />
-            </label>
-            <label>
-              <span>平台</span>
-              <select name="platform" required>
-                <option value="拼多多">拼多多</option>
-                <option value="淘宝">淘宝</option>
-              </select>
-            </label>
-            <label>
-              <span>类别</span>
-              <select name="category" required>
+              <span>类别范围</span>
+              <select name="category">
+                <option value="all">全部类别</option>
                 <option value="营养膳食">营养膳食</option>
                 <option value="运动健身">运动健身</option>
                 <option value="睡眠管理">睡眠管理</option>
@@ -200,72 +191,26 @@
               </select>
             </label>
             <label>
-              <span>价格</span>
-              <input name="price" type="number" min="0" step="0.1" required placeholder="19.9" />
+              <span>每次收录数量</span>
+              <input name="limit" type="number" min="1" max="124" value="40" />
             </label>
             <label>
-              <span>ISBN</span>
-              <input name="isbn" placeholder="978..." />
+              <span>链接平台</span>
+              <select name="platformMode">
+                <option value="both">淘宝 + 拼多多</option>
+                <option value="淘宝">优先淘宝</option>
+                <option value="拼多多">优先拼多多</option>
+              </select>
             </label>
-            <label>
-              <span>出版社 / 版次</span>
-              <input name="publisher" placeholder="出版社、版次或出版年份" />
-            </label>
-            <label class="span-2">
-              <span>购买链接</span>
-              <input name="link" type="url" required placeholder="https://..." />
-            </label>
-
-            <fieldset class="score-fieldset span-2">
-              <legend>质量指标</legend>
-              <label>
-                <span>正版可信度</span>
-                <input name="authenticity" type="range" min="0" max="100" value="70" />
-              </label>
-              <label>
-                <span>印刷与装帧</span>
-                <input name="printing" type="range" min="0" max="100" value="70" />
-              </label>
-              <label>
-                <span>内容循证性</span>
-                <input name="evidence" type="range" min="0" max="100" value="70" />
-              </label>
-              <label>
-                <span>营销倾向</span>
-                <input name="marketing" type="range" min="0" max="100" value="30" />
-              </label>
-              <label>
-                <span>商家资质</span>
-                <input name="sellerCredit" type="range" min="0" max="100" value="70" />
-              </label>
-              <label>
-                <span>实拍反馈</span>
-                <input name="photoFeedback" type="range" min="0" max="100" value="70" />
-              </label>
-            </fieldset>
-
-            <fieldset class="flag-fieldset span-2">
-              <legend>风险触发项</legend>
-              <label><input type="checkbox" name="redFlags" value="低价异常" /> 低价异常</label>
-              <label><input type="checkbox" name="redFlags" value="疑似盗版" /> 疑似盗版</label>
-              <label><input type="checkbox" name="redFlags" value="无清晰实拍" /> 无清晰实拍</label>
-              <label><input type="checkbox" name="redFlags" value="印刷不清" /> 印刷不清</label>
-              <label><input type="checkbox" name="redFlags" value="夸大疗效" /> 夸大疗效</label>
-              <label><input type="checkbox" name="redFlags" value="引流卖课/卖产品" /> 引流卖课/卖产品</label>
-              <label><input type="checkbox" name="redFlags" value="非主流理论" /> 非主流理论</label>
-              <label><input type="checkbox" name="redFlags" value="出版社信息缺失" /> 出版社信息缺失</label>
-            </fieldset>
-
-            <label class="span-2">
-              <span>补充标签</span>
-              <input name="flags" placeholder="用逗号分隔，例如：需核对版次, 买家评价分化" />
-            </label>
-            <label class="span-2">
-              <span>备注</span>
-              <textarea name="note" rows="3" placeholder="记录实拍、评价、目录、ISBN 或内容证据"></textarea>
-            </label>
-            <button class="primary-button span-2" type="submit">加入评分库</button>
+            <button class="primary-button" type="submit">自动收录</button>
+            <button class="secondary-button" type="button" id="collectAllBtn">全量补齐</button>
           </form>
+
+          <div class="auto-collect-hint">
+            <span>自动生成淘宝与拼多多搜索入口</span>
+            <span>自动补齐分类、评分、风险标签</span>
+            <span>自动跳过重复书目</span>
+          </div>
         </section>
       </main>
     </div>
