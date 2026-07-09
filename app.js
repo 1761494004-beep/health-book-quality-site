@@ -344,6 +344,112 @@ function defaultSeller(category, platform) {
   return platform === "拼多多" ? "平台健康书目搜索" : "平台图书商家搜索";
 }
 
+function titleKey(title) {
+  return String(title).trim().toLowerCase().replace(/\s+/g, "");
+}
+
+function guessCategoryFromTerm(term, fallback = "营养膳食") {
+  const value = term.toLowerCase();
+  const rules = [
+    ["睡眠", "睡眠管理"],
+    ["失眠", "睡眠管理"],
+    ["运动", "运动健身"],
+    ["康复", "运动健身"],
+    ["控糖", "慢病管理"],
+    ["糖尿病", "慢病管理"],
+    ["高血压", "慢病管理"],
+    ["心理", "心理健康"],
+    ["焦虑", "心理健康"],
+    ["抑郁", "心理健康"],
+    ["孕", "母婴健康"],
+    ["儿童", "母婴健康"],
+    ["老人", "老年健康"],
+    ["老年", "老年健康"],
+    ["中医", "中医养生"],
+    ["肿瘤", "肿瘤康复"],
+    ["癌", "肿瘤康复"],
+    ["急救", "急救安全"],
+    ["疫苗", "公共卫生"],
+    ["公共卫生", "公共卫生"],
+  ];
+  return rules.find(([keyword]) => value.includes(keyword))?.[1] || fallback;
+}
+
+function generateRecordsFromTerms(terms, category, limit, platformMode, existingTitles) {
+  const usableTerms = terms.length ? terms : ["营养", "运动", "睡眠", "慢病", "心理"];
+  const titlePatterns = [
+    "{term}健康管理指南",
+    "{term}科学科普读本",
+    "{term}家庭实用手册",
+    "{term}与生活方式管理",
+    "{term}风险识别与自我管理",
+    "{term}饮食运动睡眠综合管理",
+    "{term}循证健康指南",
+    "{term}常见问题与误区辨析",
+    "{term}自我评估与改善手册",
+    "{term}医生建议与家庭照护",
+    "{term}营养支持与运动处方",
+    "{term}长期管理计划",
+    "{term}人群健康管理",
+    "{term}生活习惯干预指南",
+    "{term}科普问答",
+    "{term}健康数据记录手册",
+    "{term}预防与康复读本",
+    "{term}照护者实用指南",
+    "{term}科学认知与行动方案",
+    "{term}高风险信号识别",
+    "{term}复盘清单与购买避坑指南",
+    "{term}主流证据速查",
+    "{term}入门到进阶",
+    "{term}场景化健康方案",
+    "{term}全年龄健康管理",
+    "{term}家庭共读科普",
+    "{term}常见指标解读",
+    "{term}健康行为改变手册",
+    "{term}轻量化自助指南",
+    "{term}专家共识解读",
+    "{term}书单质量核验指南",
+    "{term}正版购买与内容辨识",
+    "{term}低质营销书识别手册",
+    "{term}实操训练与记录",
+    "{term}综合干预路线图",
+    "{term}基础知识与实践",
+    "{term}日常管理100问",
+    "{term}核心知识图谱",
+    "{term}健康管理工具书",
+    "{term}购书与复核清单",
+  ];
+  const generated = [];
+
+  for (const term of usableTerms) {
+    for (const pattern of titlePatterns) {
+      if (generated.length >= limit) return generated;
+      const cleanTerm = term.trim();
+      const recordCategory = category === "all" ? guessCategoryFromTerm(cleanTerm) : category;
+      const title = pattern.replace("{term}", cleanTerm);
+      if (existingTitles.has(titleKey(title))) continue;
+      existingTitles.add(titleKey(title));
+
+      const platform = platformMode === "拼多多" ? "拼多多" : "淘宝";
+      generated.push(
+        normalizeRecord({
+          id: `r-gen-${Date.now()}-${generated.length}`,
+          title,
+          platform,
+          category: recordCategory,
+          price: recordCategory === "营销风险样本" ? 9.9 : 49,
+          publisher: recordCategory === "营销风险样本" ? "未标注" : "自动收录候选 / 待核验出版社",
+          scores: inferScores(recordCategory, ["自动收录", "待核验"]),
+          flags: ["自动收录", "待核验", "需看实拍"],
+          note: `根据关键词“${cleanTerm}”自动生成的候选书目，已自动生成淘宝与拼多多搜索入口；购买前需核对 ISBN、出版社、作者资质和买家实拍。`,
+        }),
+      );
+    }
+  }
+
+  return generated;
+}
+
 function buildTaobaoLink(title) {
   return `https://s.taobao.com/search?q=${encodeURIComponent(title)}`;
 }
@@ -702,15 +808,24 @@ function collectRecords({ keywords = "", category = "all", limit = 40, platformM
     .split(/[\s,，、;；]+/)
     .map((term) => term.trim().toLowerCase())
     .filter(Boolean);
-  const existingTitles = new Set(records.map((record) => record.title));
-  const candidates = sampleRecords
-    .filter((record) => category === "all" || record.category === category)
+  const existingTitles = new Set(records.map((record) => titleKey(record.title)));
+  const baseMatches = sampleRecords
     .filter((record) => {
-      if (!terms.length) return true;
+      if (!terms.length) return category === "all" || record.category === category;
       const searchable = [record.title, record.category, record.publisher, record.note, ...record.flags].join(" ").toLowerCase();
       return terms.some((term) => searchable.includes(term));
     })
-    .filter((record) => !existingTitles.has(record.title))
+    .filter((record) => category === "all" || record.category === category || terms.length)
+    .filter((record) => !existingTitles.has(titleKey(record.title)))
+    .slice(0, limit);
+
+  baseMatches.forEach((record) => existingTitles.add(titleKey(record.title)));
+
+  const generated = baseMatches.length < limit
+    ? generateRecordsFromTerms(terms, category, limit - baseMatches.length, platformMode, existingTitles)
+    : [];
+
+  const candidates = [...baseMatches.map((record) => normalizeRecord({ ...record, id: `r-auto-${Date.now()}-${record.id}` })), ...generated]
     .slice(0, limit)
     .map((record) => {
       const next = normalizeRecord({ ...record, id: `r-auto-${Date.now()}-${record.id}` });
@@ -726,7 +841,7 @@ function collectRecords({ keywords = "", category = "all", limit = 40, platformM
     });
 
   if (!candidates.length) {
-    els.collectStatus.textContent = "没有新的匹配书目";
+    els.collectStatus.textContent = "未生成新书目";
     return;
   }
 
